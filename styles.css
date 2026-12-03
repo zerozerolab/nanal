@@ -156,6 +156,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .said .say{display:grid;grid-template-columns:16px minmax(0,1fr);gap:7px;font-size:13.5px;line-height:1.45}
 .said .bx{width:13px;height:13px;margin-top:3px}
 .first{border:var(--s) dashed var(--ink);border-radius:12px;padding:22px 16px;text-align:center}
+#tl>.first{margin-top:14px}
 .first b{display:block;font-size:16px;font-weight:800;margin-bottom:6px}.first span{font-size:13px;color:var(--sub)}
 /* 1년 ㄹ자 */
 .yrNav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px}
