@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>나날</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="나날">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+ <div class="hd">
+  <h1>나날</h1>
+  <button class="nb ic" id="mgOpen" aria-label="관리"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M16.27 8.73 L18.24 9.01 L18.24 10.99 L16.27 11.27 L15.33 13.54 L16.53 15.12 L15.12 16.53 L13.54 15.33 L11.27 16.27 L10.99 18.24 L9.01 18.24 L8.73 16.27 L6.46 15.33 L4.88 16.53 L3.47 15.12 L4.67 13.54 L3.73 11.27 L1.76 10.99 L1.76 9.01 L3.73 8.73 L4.67 6.46 L3.47 4.88 L4.88 3.47 L6.46 4.67 L8.73 3.73 L9.01 1.76 L10.99 1.76 L11.27 3.73 L13.54 4.67 L15.12 3.47 L16.53 4.88 L15.33 6.46Z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
+ </div>
+ <div class="seg" role="tablist" aria-label="화면">
+  <button type="button" role="tab" id="tabNow" aria-selected="true" aria-controls="pNow">지금</button>
+  <button type="button" role="tab" id="tabLog" aria-selected="false" aria-controls="pLog">기록</button>
+ </div>
+
+ <!-- 지금: 다음 진료 · 말할 것 · 지금 먹는 약 -->
+ <section id="pNow" role="tabpanel" aria-labelledby="tabNow">
+  <div class="sec" id="secNext">
+   <div class="sh"><b>다음 진료</b><span id="nextTxt"></span></div>
+   <ul class="says" id="says"></ul>
+   <form class="sayAdd" id="sayForm"><input class="fld sm" id="sayIn" placeholder="다음 진료 때 말할 것" aria-label="말할 것 추가" autocomplete="off" maxlength="300"><button type="submit" class="btn sb">추가</button></form>
+  </div>
+  <div class="sec" id="secMeds">
+   <div class="sh"><b>지금 먹는 약</b><span id="curTxt"></span></div>
+   <div id="cur"></div>
+  </div>
+ </section>
+
+ <!-- 기록: 달별 세로 타임라인 / 1년 ㄹ자 -->
+ <section id="pLog" role="tabpanel" aria-labelledby="tabLog" hidden>
+  <div class="vSeg" id="viewSeg" role="group" aria-label="보기"><button type="button" data-v="list" aria-pressed="true">목록</button><button type="button" data-v="year" aria-pressed="false">올해</button><button type="button" data-v="mood" aria-pressed="false">상태</button></div>
+  <div id="tl"></div>
+  <div id="yr" hidden>
+   <div class="yrNav"><button type="button" class="nb" id="yrPrev" aria-label="이전 해">‹</button><b id="yrT"></b><button type="button" class="nb" id="yrNext" aria-label="다음 해">›</button></div>
+   <div id="yrMap"></div>
+   <p class="mgd yrHint">점을 누르면 목록의 그 날짜로 이동<br>검정 점 내원 · 빈 점 메모 · 점선 예약</p>
+  </div>
+  <div id="md" hidden></div>
+ </section>
+</div>
+
+<div class="dock"><div class="dk2"><button class="btn" id="addNote"><span class="m">메모</span></button><button class="btn pri" id="addVisit"><span class="m">내원 추가</span></button></div></div>
+
+<!-- 내원 추가·고치기 -->
+<dialog class="sheet" id="vSheet" aria-labelledby="vT">
+ <form method="dialog" id="vForm">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="vT" tabindex="-1" autofocus>내원 추가</h2><button type="button" class="lk" id="vClose">닫기</button></div>
+  <label class="lbl" for="vDate">날짜</label>
+  <input class="fld" id="vDate" type="date" required>
+  <label class="lbl" for="vTalk">이야기한 것</label>
+  <textarea class="fld ta" id="vTalk" rows="3" placeholder="진료 때 이야기한 것"></textarea>
+  <span class="lbl mtH">약<small id="vMedFrom"></small></span>
+  <div id="vMeds"></div>
+  <button type="button" class="addm" id="vAddMed">+ 새 약 추가</button>
+  <p class="mgd mtHint">용량 칸을 눌러 바로 고치기 · 아무것도 안 바꾸면 지난번과 같음으로 저장</p>
+  <hr class="optSep">
+  <label class="lbl" for="vNext">다음 예약 <small>선택 사항</small></label>
+  <div class="dtRow"><span class="phw"><input class="fld" id="vNext" type="date"><span class="ph" aria-hidden="true">날짜</span></span><span class="phw"><input class="fld" id="vNextT" type="time" aria-label="다음 예약 시간"><span class="ph" aria-hidden="true">시간</span></span></div>
+  <span class="lbl" id="vMoodL">상태 <small>선택 사항</small></span>
+  <div class="mdSeg" id="vMood" role="radiogroup" aria-labelledby="vMoodL"></div>
+  <span class="lbl" id="vSymL">두드러진 것 <small>선택 사항</small></span>
+  <div class="symG" id="vSym" role="group" aria-labelledby="vSymL"></div>
+  <p class="err" id="vErr" hidden></p>
+  <p class="mgd vMsg" id="vMsg" hidden></p>
+  <div class="rbtns" id="vBtns"><button type="button" class="btn del" id="vDel" hidden>지우기</button><button type="button" class="btn" id="vMore" hidden><span class="m">저장하고 하나 더</span></button><button type="submit" class="btn pri" id="vSave"><span class="m">저장</span></button></div>
+ </form>
+</dialog>
+
+<!-- 메모 -->
+<dialog class="sheet" id="nSheet" aria-labelledby="nT">
+ <form method="dialog" id="nForm">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="nT" tabindex="-1" autofocus>메모</h2><button type="button" class="lk" id="nClose">닫기</button></div>
+  <label class="lbl" for="nDate">날짜</label>
+  <input class="fld" id="nDate" type="date" required>
+  <label class="lbl" for="nText">내용</label>
+  <textarea class="fld ta" id="nText" rows="4" placeholder="약이나 진료에 대한 생각, 다음에 물어볼 것"></textarea>
+  <hr class="optSep">
+  <span class="lbl" id="nMoodL">상태 <small>선택 사항</small></span>
+  <div class="mdSeg" id="nMood" role="radiogroup" aria-labelledby="nMoodL"></div>
+  <span class="lbl" id="nSymL">두드러진 것 <small>선택 사항</small></span>
+  <div class="symG" id="nSym" role="group" aria-labelledby="nSymL"></div>
+  <p class="err" id="nErr" hidden></p>
+  <div class="rbtns" id="nBtns"><button type="button" class="btn del" id="nDel" hidden>지우기</button><button type="submit" class="btn pri"><span class="m">저장</span></button></div>
+ </form>
+</dialog>
+
+<!-- 지난 상태 칠하기 -->
+<dialog class="sheet" id="qSheet" aria-labelledby="qT">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sh-head"><h2 id="qT" tabindex="-1" autofocus>지난 상태 칠하기</h2><button type="button" class="lk" id="qClose">닫기</button></div>
+ <div class="yrNav qNav"><button type="button" class="nb" id="qPrev" aria-label="이전 해">‹</button><b id="qY"></b><button type="button" class="nb" id="qNext" aria-label="다음 해">›</button></div>
+ <div class="qBr" id="qBr" role="radiogroup" aria-label="칠할 상태"></div>
+ <div class="qWk" aria-hidden="true"><span></span><span>1주</span><span>2주</span><span>3주</span><span>4주</span><span>5주</span></div>
+ <div class="qGr" id="qGr"></div>
+ <p class="mgd qHint">색을 고르고 주를 누르거나 끌어서 칠하기 · 한 달에 한 칸만 칠해도 충분</p>
+ <div class="rbtns one"><button type="button" class="btn pri" id="qSave"><span class="m">저장</span></button></div>
+</dialog>
+
+<!-- 해마다 같은 달 모아 보기 -->
+<dialog class="sheet" id="wSheet" aria-labelledby="wT">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sh-head"><h2 id="wT" tabindex="-1" autofocus></h2><button type="button" class="lk" id="wClose">닫기</button></div>
+  <div id="wBody"></div>
+</dialog>
+
+<!-- 그날 먹는 약 전체 -->
+<dialog class="sheet" id="dSheet" aria-labelledby="dT">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sh-head"><h2 id="dT" tabindex="-1" autofocus></h2><button type="button" class="lk" id="dClose">닫기</button></div>
+ <div id="dBody"></div>
+ <div class="rbtns one"><button type="button" class="btn" id="dEdit"><span class="m">이 내원 고치기</span></button></div>
+</dialog>
+
+<!-- 약별 메모 -->
+<dialog class="sheet" id="mSheet" aria-labelledby="mT">
+ <form method="dialog" id="mForm">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head"><h2 id="mT" tabindex="-1" autofocus></h2><button type="button" class="lk" id="mClose">닫기</button></div>
+  <label class="lbl" for="mText">이 약에 대한 메모</label>
+  <textarea class="fld ta" id="mText" rows="3" placeholder="먹고 나서 느낀 것"></textarea>
+  <p class="mgd">약 이름이 같으면 용량이 바뀌어도 메모 유지</p>
+  <div class="rbtns"><button type="button" class="btn del" id="mDel">메모 지우기</button><button type="submit" class="btn pri"><span class="m">저장</span></button></div>
+ </form>
+</dialog>
+
+<!-- 관리 -->
+<dialog class="sheet mgsh" id="bkSheet" aria-labelledby="bkT">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sh-head"><h2 id="bkT" tabindex="-1" autofocus>관리</h2><button type="button" class="lk" id="bkClose">닫기</button></div>
+ <p class="gh">기록 옮기기</p>
+ <div class="grp">
+  <button type="button" class="row" id="bkOut"><span><b>백업 파일 내보내기</b><small>다른 기기로 옮기기 · 보관용</small></span><i class="chv" aria-hidden="true">›</i></button>
+  <label class="row" id="bkInL"><span><b>백업 파일 가져오기</b><small>내보낸 파일 불러오기</small></span><i class="chv" aria-hidden="true">›</i><input type="file" id="bkFile" accept=".json,application/json" hidden></label>
+  <div id="bkAsk" hidden class="rowx">
+   <p class="mgd" id="bkAskT"></p>
+   <div class="mg2"><button type="button" class="btn pri" id="bkMerge"><span class="m">합치기</span></button><button type="button" class="btn" id="bkReplace">바꾸기</button></div>
+   <p class="mgd">합치기: 지금 기록에 없는 것만 추가 · 바꾸기: 지금 기록을 지우고 파일 내용으로 교체</p>
+  </div>
+  <button type="button" class="row" id="txToggle" aria-expanded="false" aria-controls="txBox"><span><b>텍스트로 정리</b><small>다른 앱에 붙여 넣을 글로 정리</small></span><i class="chv" aria-hidden="true">›</i></button>
+  <div class="rowx" id="txBox" hidden>
+   <p class="txH"><b>전체 기록</b><small>모든 기록을 빠짐없이 · 보관용</small></p>
+   <div class="mg2"><button type="button" class="btn pri" id="txOut"><span class="m">텍스트 파일</span></button><button type="button" class="btn" id="txCopy">복사</button></div>
+   <p class="txH"><b>진료용 요약</b><small>약 변화 · 달별 상태 · 물어볼 것 · 메모 글은 빠짐</small></p>
+   <div class="lgSeg dcSeg" id="dcSeg" role="group" aria-label="기간"><button type="button" data-y="1" aria-pressed="true">최근 1년</button><button type="button" data-y="3" aria-pressed="false">최근 3년</button><button type="button" data-y="0" aria-pressed="false">전체</button></div>
+   <div class="mg2"><button type="button" class="btn pri" id="dcOut"><span class="m">텍스트 파일</span></button><button type="button" class="btn" id="dcCopy">복사</button></div>
+   <p class="mgd" id="txInfo"></p>
+  </div>
+ </div>
+ <p class="mgd cnt" id="bkInfo"></p>
+ <p class="gh">지난 기록</p>
+ <div class="grp">
+  <button type="button" class="row" id="qOpen"><span><b>지난 상태 칠하기</b><small>앱 쓰기 전 기분을 주 단위로</small></span><i class="chv" aria-hidden="true">›</i></button>
+ </div>
+ <p class="gh">설정</p>
+ <div class="grp">
+  <button type="button" class="row" id="lgToggle" aria-expanded="false" aria-controls="lgBox"><span><b>언어</b></span><span class="v" id="lgNow"></span></button>
+  <div class="rowx" id="lgBox" hidden><div class="lgSeg" role="group" aria-label="언어"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja">日本語</button></div></div>
+  <button type="button" class="row" id="introAgain"><span><b>처음 안내 다시 보기</b></span><i class="chv" aria-hidden="true">›</i></button>
+ </div>
+ <p class="gh">데이터</p>
+ <div class="grp">
+  <button type="button" class="row danger" id="clrAll"><span><b>모두 지우기</b><small>내원 · 메모 · 약 메모 · 말할 것 전부 삭제</small></span></button>
+ </div>
+</dialog>
+
+<!-- 처음 안내(언어 고르기 포함) -->
+<dialog class="sheet intro" id="introSheet" aria-labelledby="inT">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="lgSeg" role="group" aria-label="언어"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja">日本語</button></div>
+ <h2 id="inT" tabindex="-1" autofocus>나날 쓰기 전에</h2>
+ <ol class="inl">
+  <li><b>홈 화면에 추가하기</b><span><span class="ln">아이폰: 사파리 공유 → 홈 화면에 추가</span><span class="ln">안드로이드: 크롬 메뉴(⋮) → 홈 화면에 추가</span><span class="ln">브라우저에서만 쓰면 기록이 지워질 수 있음</span></span></li>
+  <li><b>기록은 내 기기에만 저장</b><span>가입 없음 · 나만 볼 수 있음</span></li>
+  <li><b>가끔 백업하기</b><span>⚙︎ 관리 → 백업 파일 내보내기. 앱을 지우면 기록도 삭제됨.</span></li>
+  <li><b>진단·치료용 아님</b><span>내가 보려고 적는 기록장</span></li>
+ </ol>
+ <div class="rbtns one"><button type="button" class="btn pri" id="inGo"><span class="m">시작하기</span></button></div>
+</dialog>
+
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script src="js/views.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/manage.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
